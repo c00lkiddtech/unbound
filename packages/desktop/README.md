@@ -14,7 +14,7 @@ You need macOS 11 or later and Discord (Stable, PTB, Canary or Development) in `
 ### With the installer
 
 1. Download `Unbound-Desktop-macOS.zip` from the repository's
-   [Releases](https://github.com/c00lkiddtech/unbound/releases) and open it to get `Unbound-Desktop-macOS.dmg`.
+   [Releases](https://github.com/c00lkiddtech/unbound-macos/releases) and open it to get `Unbound-Desktop-macOS.dmg`.
 2. Open the DMG and run **Unbound Installer**. It is not notarized, so macOS blocks it the first time: open **System
    Settings → Privacy & Security** and click **Open Anyway**.
 3. Pick **Install or update Unbound**. The installer quits Discord, injects Unbound and reopens it.
@@ -29,8 +29,8 @@ update or to uninstall it.
 You also need [Bun](https://bun.sh).
 
 ```bash
-git clone https://github.com/c00lkiddtech/unbound
-cd unbound
+git clone https://github.com/c00lkiddtech/unbound-macos
+cd unbound-macos
 bun install
 bun run desktop:inject
 ```
