@@ -35,8 +35,12 @@ jobs:
                   ref: ${{ env.TAG }}
                   persist-credentials: false
 
+            # Bun downloads the Intel runtime to cross-compile the injector, and canary builds publish none,
+            # so this job uses a stable release instead of the repository's default canary.
             - name: Setup Bun dependencies
               uses: ./.github/actions/setup-bun-deps
+              with:
+                  bun-version: 1.4.4
 
             - name: Test the desktop package
               run: bun test packages/desktop
