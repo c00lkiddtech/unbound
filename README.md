@@ -53,12 +53,12 @@ This repository contains the client, the plugins and the native loaders that ins
 
 Follow the [installation guide](https://unbound.rip/docs/user/installing) for your platform:
 
-| Platform                | Method                                                                                    |
-| ----------------------- | ----------------------------------------------------------------------------------------- |
-| iOS without a jailbreak | Sideload with SideStore, Feather, or AltStore, or install the `.ipa` file.                |
-| iOS with a jailbreak    | Install from the `repo.unbound.rip` package repository.                                   |
-| Android                 | Xposed module. Support is early, and no official download is available yet.               |
-| macOS desktop           | Run `bun run desktop:inject` from a checkout. See [`packages/desktop`](packages/desktop). |
+| Platform                | Method                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| iOS without a jailbreak | Sideload with SideStore, Feather, or AltStore, or install the `.ipa` file.                                                       |
+| iOS with a jailbreak    | Install from the `repo.unbound.rip` package repository.                                                                          |
+| Android                 | Xposed module. Support is early, and no official download is available yet.                                                      |
+| macOS desktop           | Download `Unbound-Desktop-macOS.zip` from Releases and run the installer in its DMG. See [`packages/desktop`](packages/desktop). |
 
 For problems after installation, see [Troubleshooting](https://unbound.rip/docs/user/troubleshooting).
 

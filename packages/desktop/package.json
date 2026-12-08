@@ -13,6 +13,7 @@
 	},
 	"scripts": {
 		"build": "bun scripts/build.ts",
+		"package": "bun scripts/package-macos.ts",
 		"inject": "bun scripts/build.ts && bun src/injector/cli.ts inject",
 		"uninject": "bun src/injector/cli.ts uninject",
 		"status": "bun src/injector/cli.ts status",

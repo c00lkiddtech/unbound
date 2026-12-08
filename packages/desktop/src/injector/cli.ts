@@ -31,8 +31,17 @@ Options:
       --no-restart      Leave Discord closed instead of quitting and reopening it
   -h, --help            Show this help`;
 
-const APP_MANAGEMENT_HINT = `macOS blocked the change to Discord.app. Allow your terminal to modify apps:
-System Settings > Privacy & Security > App Management, turn on your terminal, then run the command again.`;
+/**
+ * @description Explains how to let this program change Discord.app when macOS blocks it.
+ * @param host The app running the injector: `UNBOUND_HOST_APP` from the installer, else the terminal.
+ * @returns The message.
+ */
+export function appManagementHint(host = 'your terminal'): string {
+	return [
+		`macOS blocked the change to Discord.app. Allow ${host} to modify apps:`,
+		`System Settings > Privacy & Security > App Management, turn on ${host}, then try again.`,
+	].join('\n');
+}
 
 type Options = {
 	channel?: string;
@@ -203,7 +212,7 @@ async function main(): Promise<void> {
 	} catch (error) {
 		console.error(
 			isPermissionError(error)
-				? APP_MANAGEMENT_HINT
+				? appManagementHint(process.env.UNBOUND_HOST_APP)
 				: error instanceof Error
 					? error.message
 					: error,

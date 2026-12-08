@@ -58,10 +58,13 @@ export const DISCORD_PACKAGE = {
 /**
  * @description Creates a temporary Applications folder holding a stock Discord bundle.
  * @param channel The channel to create.
+ * @param root The Applications folder to create it in; a new temporary folder by default.
  * @returns The folder and the install.
  */
-export function createFakeDiscord(channel: DiscordChannel = 'stable'): FakeDiscord {
-	const root = mkdtempSync(join(tmpdir(), 'unbound-apps-'));
+export function createFakeDiscord(
+	channel: DiscordChannel = 'stable',
+	root = mkdtempSync(join(tmpdir(), 'unbound-apps-')),
+): FakeDiscord {
 	const install = installAt(root, channel);
 
 	mkdirSync(install.resources, { recursive: true });

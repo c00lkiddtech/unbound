@@ -9,21 +9,35 @@ React Native components; the desktop runtime starts only plugins whose manifest 
 
 ## Install
 
-Requirements: macOS, [Bun](https://bun.sh) and Discord (Stable, PTB, Canary or Development) in `/Applications` or
-`~/Applications`.
+You need macOS 11 or later and Discord (Stable, PTB, Canary or Development) in `/Applications` or `~/Applications`.
+
+### With the installer
+
+1. Download `Unbound-Desktop-macOS.zip` from the repository's
+   [Releases](https://github.com/c00lkiddtech/unbound/releases) and open it to get `Unbound-Desktop-macOS.dmg`.
+2. Open the DMG and run **Unbound Installer**. It is not notarized, so macOS blocks it the first time: open **System
+   Settings → Privacy & Security** and click **Open Anyway**.
+3. Pick **Install or update Unbound**. The installer quits Discord, injects Unbound and reopens it.
+4. If macOS says it prevented the installer from modifying apps, turn on **Unbound Installer** under **System Settings →
+   Privacy & Security → App Management** and run it again.
+
+Press **Cmd+Shift+U** in Discord to open Unbound's settings. Run the installer again to repair Unbound after a Discord
+update or to uninstall it.
+
+### From source
+
+You also need [Bun](https://bun.sh).
 
 ```bash
-git clone https://github.com/marioparaschiv/unbound
+git clone https://github.com/c00lkiddtech/unbound
 cd unbound
 bun install
 bun run desktop:inject
 ```
 
-`desktop:inject` builds the runtime, quits Discord, injects and reopens it. Press **Cmd+Shift+U** in Discord to open
-Unbound's settings.
-
-The first time, macOS may block the change to `Discord.app`. Allow your terminal under **System Settings → Privacy &
-Security → App Management**, then run the command again.
+`desktop:inject` builds the runtime, quits Discord, injects and reopens it. The first time, macOS may block the change
+to `Discord.app`: allow your terminal under **System Settings → Privacy & Security → App Management**, then run the
+command again.
 
 ## Commands
 
@@ -132,3 +146,13 @@ bun run --filter @unbound-app/desktop typecheck
 
 `bun scripts/build.ts --dev` keeps the bundles readable with inline source maps. After a rebuild, run `inject` again
 to copy it into the runtime folder.
+
+## Releasing the installer
+
+Publishing a GitHub release runs [`desktop-release.yml`](../../.github/workflows/desktop-release.yml) on a macOS runner.
+It tests this package, builds **Unbound Installer.app** (the launcher, an injector compiled for Apple Silicon and for
+Intel, and the runtime), puts it in `Unbound-Desktop-macOS.dmg`, and attaches `Unbound-Desktop-macOS.zip`, which holds
+only that DMG, to the release. To attach it to an existing release, run the workflow by hand with the release's tag.
+
+The installer is only ever a release asset: `release/` is ignored by git. `bun run package` builds the same zip on a
+Mac; `bun scripts/package-macos.ts --app-only` stops after the app, which works on any system.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { selectInstalls } from '~/injector/cli';
+import { appManagementHint, selectInstalls } from '~/injector/cli';
 import { installAt } from '~/injector/installs';
 
 const stable = installAt('/Applications', 'stable');
@@ -29,5 +29,12 @@ describe('selectInstalls', () => {
 		expect(() => selectInstalls([stable], 'nightly')).toThrow('Unknown channel nightly');
 		expect(() => selectInstalls([stable], 'ptb')).toThrow('Discord ptb is not installed');
 		expect(() => selectInstalls([])).toThrow('No Discord install found');
+	});
+});
+
+describe('appManagementHint', () => {
+	test('names the app that needs App Management permission', () => {
+		expect(appManagementHint('Unbound Installer')).toContain('turn on Unbound Installer');
+		expect(appManagementHint()).toContain('Allow your terminal to modify apps');
 	});
 });
