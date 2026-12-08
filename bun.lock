@@ -359,6 +359,23 @@
         "typescript": "catalog:",
       },
     },
+    "packages/desktop": {
+      "name": "@unbound-app/desktop",
+      "version": "0.1.0",
+      "bin": {
+        "unbound-desktop": "./src/injector/cli.ts",
+      },
+      "dependencies": {
+        "@unbound-app/logger": "workspace:*",
+        "possess": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+      },
+      "peerDependencies": {
+        "typescript": "catalog:",
+      },
+    },
     "packages/discord-types": {
       "name": "@unbound-app/discord-types",
       "version": "0.2.0",
@@ -4938,6 +4955,8 @@
     "@unbound-app/debugger": ["@unbound-app/debugger@workspace:packages/debugger"],
 
     "@unbound-app/debugger-protocol": ["@unbound-app/debugger-protocol@workspace:packages/debugger-protocol"],
+
+    "@unbound-app/desktop": ["@unbound-app/desktop@workspace:packages/desktop"],
 
     "@unbound-app/discord-bot": ["@unbound-app/discord-bot@workspace:apps/discord-bot"],
 

@@ -53,11 +53,12 @@ This repository contains the client, the plugins and the native loaders that ins
 
 Follow the [installation guide](https://unbound.rip/docs/user/installing) for your platform:
 
-| Platform                | Method                                                                      |
-| ----------------------- | --------------------------------------------------------------------------- |
-| iOS without a jailbreak | Sideload with SideStore, Feather, or AltStore, or install the `.ipa` file.  |
-| iOS with a jailbreak    | Install from the `repo.unbound.rip` package repository.                     |
-| Android                 | Xposed module. Support is early, and no official download is available yet. |
+| Platform                | Method                                                                                    |
+| ----------------------- | ----------------------------------------------------------------------------------------- |
+| iOS without a jailbreak | Sideload with SideStore, Feather, or AltStore, or install the `.ipa` file.                |
+| iOS with a jailbreak    | Install from the `repo.unbound.rip` package repository.                                   |
+| Android                 | Xposed module. Support is early, and no official download is available yet.               |
+| macOS desktop           | Run `bun run desktop:inject` from a checkout. See [`packages/desktop`](packages/desktop). |
 
 For problems after installation, see [Troubleshooting](https://unbound.rip/docs/user/troubleshooting).
 
@@ -138,6 +139,7 @@ The client is the runtime that ships into Discord. The remaining packages suppor
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | [`packages/client`](packages/client)     | The Unbound runtime, the bundle that ships into Discord.                                         |
 | [`packages/cli`](packages/cli)           | The `ubd` CLI for scaffolding and managing add-on projects.                                      |
+| [`packages/desktop`](packages/desktop)   | Unbound for the Discord desktop app on macOS: injector, Electron patcher and renderer runtime.   |
 | [`packages/debugger`](packages/debugger) | A REPL/CLI that connects to a running client to eval code, stream logs, and push add-on bundles. |
 | [`packages/api`](packages/api)           | Public type declarations that add-on developers build against.                                   |
 | [`packages/logger`](packages/logger)     | A small, dependency-free scoped logger with ANSI colors.                                         |
