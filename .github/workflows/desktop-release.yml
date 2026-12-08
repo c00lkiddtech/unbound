@@ -1,0 +1,59 @@
+name: Desktop Release
+
+# Builds the macOS installer (Unbound Installer.app in a DMG) and attaches it to a GitHub release as a zip that
+# holds only the DMG. The zip lives only on the release: nothing is committed. Publishing a release runs this;
+# a manual run attaches the installer to an existing release's tag.
+on:
+    release:
+        types: [published]
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: The tag of the release to attach the installer to.
+                required: true
+                type: string
+
+permissions: {}
+
+concurrency:
+    group: desktop-release-${{ github.event.release.tag_name || inputs.tag }}
+    cancel-in-progress: false
+
+jobs:
+    package:
+        name: Package the macOS installer
+        runs-on: macos-15
+        timeout-minutes: 20
+        permissions:
+            contents: write
+        env:
+            TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                  ref: ${{ env.TAG }}
+                  persist-credentials: false
+
+            - name: Setup Bun dependencies
+              uses: ./.github/actions/setup-bun-deps
+
+            - name: Test the desktop package
+              run: bun test packages/desktop
+
+            - name: Package the installer
+              run: bun run --filter @unbound-app/desktop package
+
+            # The release asset must be a zip with the DMG as its only entry.
+            - name: Check the zip holds only the DMG
+              working-directory: packages/desktop/release
+              run: |
+                  set -euo pipefail
+                  entries="$(unzip -Z1 Unbound-Desktop-macOS.zip)"
+                  echo "$entries"
+                  test "$entries" = 'Unbound-Desktop-macOS.dmg'
+
+            - name: Attach the installer to the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release upload "$TAG" packages/desktop/release/Unbound-Desktop-macOS.zip --repo "$GITHUB_REPOSITORY" --clobber
