@@ -22,7 +22,8 @@ concurrency:
 jobs:
     package:
         name: Package the macOS installer
-        runs-on: macos-15
+        # Intel runners: GitHub queues its Apple Silicon Mac runners for a long time; Bun builds both chips from either.
+        runs-on: macos-15-intel
         timeout-minutes: 20
         permissions:
             contents: write
