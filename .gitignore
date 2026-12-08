@@ -124,3 +124,6 @@ dist
 
 .device-matrix.json
 apps/web/tests/.previews/
+
+# The desktop installer is built in CI and attached to GitHub releases, never committed.
+packages/desktop/release
