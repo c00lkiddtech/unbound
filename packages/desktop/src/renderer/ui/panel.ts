@@ -11,15 +11,29 @@ export type PanelOptions = {
 	version: string;
 };
 
-/** The settings panel: opened with Cmd+Shift+U, or `unbound.panel.open()` from DevTools. */
-export type Panel = { open(): void; close(): void; toggle(): void; isOpen(): boolean };
+/**
+ * The settings panel: opened with Cmd+Shift+U, or `unbound.panel.open()` from DevTools, and shown inside Discord's
+ * settings by `mount`.
+ */
+export type Panel = {
+	open(): void;
+	close(): void;
+	toggle(): void;
+	isOpen(): boolean;
+	/** Draws the panel inside a page, without the overlay, until the returned function is called. */
+	mount(container: HTMLElement): () => void;
+};
 
 const ROOT_ID = 'unbound-panel';
 
 // Built from Discord's own variables with fallbacks, so the panel follows the applied theme.
-const STYLES = `
+const OVERLAY_STYLES = `
 #${ROOT_ID} { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
 	background: rgb(0 0 0 / 0.6); font-family: var(--font-primary, system-ui, sans-serif); }
+`;
+
+// The card's rules, written for the overlay and rescoped for a copy inside Discord's settings.
+const CARD_STYLES = `
 #${ROOT_ID} .ubd-card { width: min(560px, 92vw); max-height: 78vh; display: flex; flex-direction: column; border-radius: 12px;
 	background: var(--background-base-lower, #1e1f22); color: var(--text-default, #dbdee1); box-shadow: 0 12px 40px rgb(0 0 0 / 0.5); }
 #${ROOT_ID} header, #${ROOT_ID} footer { display: flex; align-items: center; gap: 8px; padding: 16px 20px; }
@@ -41,6 +55,13 @@ const STYLES = `
 #${ROOT_ID} button.ubd-primary { background: var(--background-brand, #5865f2); color: #fff; }
 `;
 
+const EMBED_CLASS = 'ubd-embed';
+const EMBED_STYLES = `${CARD_STYLES.replaceAll(`#${ROOT_ID}`, `.${EMBED_CLASS}`)}
+.${EMBED_CLASS} { font-family: var(--font-primary, system-ui, sans-serif); }
+.${EMBED_CLASS} .ubd-card { width: 100%; max-height: none; background: transparent; box-shadow: none; }
+.${EMBED_CLASS} header, .${EMBED_CLASS} footer, .${EMBED_CLASS} main { padding-left: 0; padding-right: 0; }
+`;
+
 type ElementProps = { className?: string; text?: string };
 
 type Row = {
@@ -59,6 +80,7 @@ type Row = {
  */
 export function installPanel({ document, plugins, themes, bridge, version }: PanelOptions): Panel {
 	let root: HTMLElement | undefined;
+	const embeds = new Set<HTMLElement>();
 	const unsubscribes: (() => void)[] = [];
 
 	function element<K extends keyof HTMLElementTagNameMap>(
@@ -160,10 +182,8 @@ export function installPanel({ document, plugins, themes, bridge, version }: Pan
 		return node;
 	}
 
-	function render(): void {
-		if (!root) return;
-
-		const card = element('div', { className: 'ubd-card' });
+	function card(embedded: boolean): HTMLElement {
+		const node = element('div', { className: 'ubd-card' });
 		const header = element('header');
 		const main = element('main');
 		const footer = element('footer');
@@ -177,10 +197,52 @@ export function installPanel({ document, plugins, themes, bridge, version }: Pan
 		footer.append(
 			button('Open folder', () => void bridge.openDataFolder()),
 			button('Reload Discord', () => document.defaultView?.location.reload()),
-			button('Done', close, true),
 		);
-		card.append(header, main, footer);
-		root.replaceChildren(element('style', { text: STYLES }), card);
+
+		if (!embedded) {
+			footer.append(button('Done', close, true));
+		}
+
+		node.append(header, main, footer);
+
+		return node;
+	}
+
+	function render(): void {
+		root?.replaceChildren(
+			element('style', { text: OVERLAY_STYLES + CARD_STYLES }),
+			card(false),
+		);
+
+		for (const host of embeds) {
+			host.replaceChildren(element('style', { text: EMBED_STYLES }), card(true));
+		}
+	}
+
+	// Follows the managers while the panel is shown anywhere.
+	function syncSubscriptions(): void {
+		const shown = root !== undefined || embeds.size > 0;
+
+		if (shown && !unsubscribes.length) {
+			unsubscribes.push(plugins.subscribe(render), themes.subscribe(render));
+		} else if (!shown) {
+			for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
+		}
+	}
+
+	function mount(container: HTMLElement): () => void {
+		const host = element('div', { className: EMBED_CLASS });
+
+		embeds.add(host);
+		container.append(host);
+		syncSubscriptions();
+		render();
+
+		return () => {
+			host.remove();
+			embeds.delete(host);
+			syncSubscriptions();
+		};
 	}
 
 	function open(): void {
@@ -195,15 +257,14 @@ export function installPanel({ document, plugins, themes, bridge, version }: Pan
 		});
 
 		document.body.append(root);
+		syncSubscriptions();
 		render();
-		unsubscribes.push(plugins.subscribe(render), themes.subscribe(render));
 	}
 
 	function close(): void {
 		root?.remove();
 		root = undefined;
-
-		for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
+		syncSubscriptions();
 	}
 
 	function toggle(): void {
@@ -228,5 +289,5 @@ export function installPanel({ document, plugins, themes, bridge, version }: Pan
 		true,
 	);
 
-	return { open, close, toggle, isOpen: () => root !== undefined };
+	return { open, close, toggle, isOpen: () => root !== undefined, mount };
 }

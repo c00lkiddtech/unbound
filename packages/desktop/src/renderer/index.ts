@@ -8,12 +8,13 @@ import {
 } from '~/renderer/webpack/registry';
 import { createThemeManager, type ThemeManager } from '~/renderer/themes/manager';
 import { createPluginManager, type PluginManager } from '~/renderer/plugins';
+import { installSettingsLayout } from '~/renderer/ui/settings-layout';
 import { installSettingsEntry } from '~/renderer/ui/settings-entry';
 import { flushSettings, loadSettings } from '~/renderer/settings';
+import { findByProps, waitFor } from '~/renderer/webpack/search';
 import { installPanel, type Panel } from '~/renderer/ui/panel';
 import { byProps } from '~/renderer/webpack/filters';
 import type { DesktopBridge } from '~/shared/bridge';
-import { waitFor } from '~/renderer/webpack/search';
 import { createApi } from '~/renderer/api';
 
 import { version } from '../../package.json';
@@ -102,6 +103,13 @@ function boot(): void {
 		return;
 	}
 
+	// Before capture, so the patch reaches Discord's settings module whenever its chunk loads.
+	const settingsHost: { mount?: (container: HTMLElement) => () => void } = {};
+	const settingsLayout = installSettingsLayout({
+		react: () => findByProps('useState', 'createElement', 'Fragment'),
+		mount: (container) => settingsHost.mount?.(container) ?? (() => {}),
+	});
+
 	installCapture();
 
 	const bridge = bridgeOf();
@@ -142,7 +150,13 @@ function boot(): void {
 			version,
 		}));
 
-		installSettingsEntry({ document, open: () => settingsPanel.open() });
+		settingsHost.mount = (container) => settingsPanel.mount(container);
+		// Only used when the settings patch did not reach Discord's code.
+		installSettingsEntry({
+			document,
+			open: () => settingsPanel.open(),
+			skip: () => settingsLayout.active(),
+		});
 	});
 
 	startAddons(bridge, plugins, themes).catch((cause: unknown) => {

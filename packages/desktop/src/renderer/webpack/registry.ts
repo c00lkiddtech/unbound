@@ -19,6 +19,23 @@ export type WebpackRequire = ((id: PropertyKey) => any) & {
 
 type ModuleListener = (module: WebpackModule) => void;
 
+/** One change to a module's source: a pattern and what to put in its place, as for `String.replace`. */
+export type CodeReplacement = { match: RegExp | string; replace: string };
+
+/**
+ * A change to Discord's code, the way Vencord patches it: every module whose factory source contains `find` is
+ * rewritten with `replacements` before it first runs.
+ */
+export type CodePatch = {
+	/** Who asked for the patch, for logs. */
+	owner: string;
+	/** A snippet only the target module's source contains. */
+	find: string;
+	replacements: CodeReplacement[];
+	/** Patch every module that contains `find`, not only the first. */
+	all?: boolean;
+};
+
 const logger = createLogger('Desktop', 'Webpack');
 const WRAPPED = Symbol.for('unbound.webpack.wrapped');
 
@@ -29,6 +46,105 @@ const originals = new Map<string, ModuleFactory>();
 const moduleListeners = new Set<ModuleListener>();
 const requires: WebpackRequire[] = [];
 const requireListeners = new Set<(require: WebpackRequire) => void>();
+const patches: (CodePatch & { applied: number })[] = [];
+
+/**
+ * @description Registers a change to Discord's code. Only modules Discord registers afterwards are changed, so
+ * register patches before webpack loads.
+ * @param patch The patch.
+ * @returns A function that stops it applying to modules registered later.
+ */
+export function addCodePatch(patch: CodePatch): () => void {
+	const entry = { ...patch, applied: 0 };
+
+	patches.push(entry);
+
+	return () => {
+		const index = patches.indexOf(entry);
+
+		if (index !== -1) {
+			patches.splice(index, 1);
+		}
+	};
+}
+
+/**
+ * @description Says how many modules a patch has changed so far.
+ * @param owner The patch's owner.
+ * @param find The patch's snippet.
+ * @returns The count, or 0 when no such patch is registered.
+ */
+export function codePatchCount(owner: string, find: string): number {
+	return patches.find((patch) => patch.owner === owner && patch.find === find)?.applied ?? 0;
+}
+
+// Turns factory source into an expression: webpack writes factories as functions, arrows or methods (`123(e,t,n){}`).
+function asExpression(source: string): string {
+	return /^(function\b|async\b|\(|[\w$]+\s*=>)/.test(source) ? source : `function ${source}`;
+}
+
+/**
+ * @description Applies the registered patches to one factory.
+ * @param id The module id.
+ * @param factory The factory as Discord registered it.
+ * @returns A new factory built from the patched source, or the original when no patch applies or the result fails
+ * to compile.
+ */
+export function patchFactory(id: PropertyKey, factory: ModuleFactory): ModuleFactory {
+	const applicable = patches.filter((patch) => patch.all || patch.applied === 0);
+
+	if (!applicable.length) {
+		return factory;
+	}
+
+	const original = Function.prototype.toString.call(factory);
+	let source = original;
+	const owners: (CodePatch & { applied: number })[] = [];
+
+	for (const patch of applicable) {
+		if (!source.includes(patch.find)) {
+			continue;
+		}
+
+		let changed = source;
+
+		for (const { match, replace } of patch.replacements) {
+			changed = changed.replace(match, replace);
+		}
+
+		if (changed === source) {
+			logger.warn(
+				`${patch.owner}: module ${String(id)} contains "${patch.find}" but no replacement matched`,
+			);
+		} else {
+			source = changed;
+			owners.push(patch);
+		}
+	}
+
+	if (source === original) {
+		return factory;
+	}
+
+	try {
+		// Indirect eval runs in the global scope, as Discord's factory did.
+		// oxlint-disable-next-line no-eval -- code patches recompile Discord's module source.
+		const patched = (0, eval)(
+			`(${asExpression(source)})\n//# sourceURL=unbound-patched/webpack-${String(id)}.js`,
+		) as ModuleFactory;
+
+		for (const patch of owners) patch.applied++;
+
+		return patched;
+	} catch (error) {
+		logger.error(
+			`Patched module ${String(id)} failed to compile; keeping Discord's code:`,
+			error,
+		);
+
+		return factory;
+	}
+}
 
 function record(module: WebpackModule): void {
 	loaded.set(String(module.id), module);
@@ -56,8 +172,9 @@ export function wrapFactory(id: PropertyKey, factory: ModuleFactory): ModuleFact
 
 	originals.set(String(id), factory);
 
+	const run = patchFactory(id, factory);
 	const wrapped: ModuleFactory = function (this: any, module, exports, require) {
-		const result = factory.call(this, module, exports, require);
+		const result = run.call(this, module, exports, require);
 
 		record(module);
 
@@ -268,6 +385,7 @@ export function waitForRequire(): Promise<WebpackRequire> {
 
 /** @description Forgets every runtime and module. For tests. */
 export function resetRegistry(): void {
+	patches.length = 0;
 	loaded.clear();
 	originals.clear();
 	moduleListeners.clear();

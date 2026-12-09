@@ -7,6 +7,8 @@ export type SettingsEntryOptions = {
 	open: () => void;
 	/** The label shown in the sidebar. */
 	label?: string;
+	/** Says Unbound is already in the sidebar another way, so this entry should stay out. */
+	skip?: () => boolean;
 };
 
 /** Stops watching Discord's settings. */
@@ -208,6 +210,7 @@ export function installSettingsEntry({
 	document,
 	open,
 	label = 'Unbound',
+	skip = () => false,
 }: SettingsEntryOptions): SettingsEntry {
 	let scheduled = false;
 
@@ -222,6 +225,12 @@ export function installSettingsEntry({
 
 	function insert(): void {
 		scheduled = false;
+
+		if (skip()) {
+			for (const node of document.querySelectorAll(`[${ENTRY_ATTRIBUTE}]`)) node.remove();
+
+			return;
+		}
 
 		if (document.querySelector(`[${ENTRY_ATTRIBUTE}="item"]`)) {
 			return;
