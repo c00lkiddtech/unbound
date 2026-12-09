@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.0](https://github.com/c00lkiddtech/unbound-macos/compare/debugger-protocol-v2.3.0...debugger-protocol-v2.4.0) (2026-12-09)
+
+
+### Features
+
+* **debugger:** reuse a running bridge from the terminal REPL ([#1988](https://github.com/c00lkiddtech/unbound-macos/issues/1988)) ([6fc169c](https://github.com/c00lkiddtech/unbound-macos/commit/6fc169c8e7cce60dbc9d5af322927ecb53b9d177))
+
+
+### Bug Fixes
+
+* **debugger:** tell a suspended or backgrounded app from a hung one ([#2007](https://github.com/c00lkiddtech/unbound-macos/issues/2007)) ([f726415](https://github.com/c00lkiddtech/unbound-macos/commit/f72641543f12211f2cd63aa15923f5eb1b9aa57d))
+
 ## [2.3.0](https://github.com/marioparaschiv/unbound/compare/debugger-protocol-v2.2.4...debugger-protocol-v2.3.0) (2026-11-21)
 
 
