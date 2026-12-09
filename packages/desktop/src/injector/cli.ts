@@ -6,9 +6,10 @@ import { homedir } from 'node:os';
 import {
 	CHANNELS,
 	defaultRoots,
-	findInstalls,
 	injectedRuntime,
 	injectionState,
+	scanInstalls,
+	supportBase,
 	type DiscordChannel,
 	type DiscordInstall,
 } from '~/injector/installs';
@@ -43,6 +44,18 @@ export function appManagementHint(host = 'your terminal'): string {
 	].join('\n');
 }
 
+/**
+ * @description Explains how to let this program read Discord's folder when macOS blocks it.
+ * @param host The app running the injector: `UNBOUND_HOST_APP` from the installer, else the terminal.
+ * @returns The message.
+ */
+export function fullDiskAccessHint(host = 'your terminal'): string {
+	return [
+		`macOS blocked ${host} from reading Discord's folder in ~/Library/Application Support.`,
+		`System Settings > Privacy & Security > Full Disk Access, turn on ${host}, then try again.`,
+	].join('\n');
+}
+
 type Options = {
 	channel?: string;
 	apps: string[];
@@ -63,7 +76,9 @@ function isChannel(value: string): value is DiscordChannel {
  */
 export function selectInstalls(installs: DiscordInstall[], channel?: string): DiscordInstall[] {
 	if (!installs.length) {
-		throw new Error('No Discord install found in /Applications or ~/Applications');
+		throw new Error(
+			'No Discord install found. Install Discord, open it once so it finishes setting up, then try again.',
+		);
 	}
 
 	if (channel === 'all') {
@@ -128,9 +143,13 @@ async function withDiscordClosed(
 	launch(install);
 }
 
-function printStatus(installs: DiscordInstall[]): void {
+function printStatus(installs: DiscordInstall[], denied: string[]): void {
 	if (!installs.length) {
 		console.log('No Discord install found.');
+
+		if (denied.length) {
+			console.log(fullDiskAccessHint(process.env.UNBOUND_HOST_APP));
+		}
 
 		return;
 	}
@@ -148,16 +167,30 @@ function printStatus(installs: DiscordInstall[]): void {
 		if (state === 'stale') {
 			console.log(`${''.padEnd(22)}Discord updated; run \`repair\``);
 		}
+
+		if (state === 'foreign') {
+			console.log(
+				`${''.padEnd(22)}patched by another mod; uninstall it with that mod's installer first`,
+			);
+		}
 	}
 }
 
 async function run(command: string | undefined, options: Options): Promise<void> {
-	const installs = findInstalls([...options.apps, ...defaultRoots(homedir())]);
+	const home = homedir();
+	const { installs, denied } = scanInstalls(
+		[...options.apps, ...defaultRoots(home)],
+		supportBase(home),
+	);
 
 	if (command === 'status') {
-		printStatus(installs);
+		printStatus(installs, denied);
 
 		return;
+	}
+
+	if (!installs.length && denied.length) {
+		throw new Error(fullDiskAccessHint(process.env.UNBOUND_HOST_APP));
 	}
 
 	if (command !== 'inject' && command !== 'repair' && command !== 'uninject') {

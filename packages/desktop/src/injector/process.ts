@@ -33,9 +33,9 @@ export async function quit(install: DiscordInstall): Promise<void> {
 }
 
 /**
- * @description Opens a Discord install.
+ * @description Opens a Discord install, through Discord's launcher when it has one so updates still run.
  * @param install The install to open.
  */
 export function launch(install: DiscordInstall): void {
-	spawnSync('open', [install.app]);
+	spawnSync('open', [install.opener]);
 }

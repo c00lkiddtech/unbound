@@ -9,7 +9,10 @@ React Native components; the desktop runtime starts only plugins whose manifest 
 
 ## Install
 
-You need macOS 11 or later and Discord (Stable, PTB, Canary or Development) in `/Applications` or `~/Applications`.
+You need macOS 11 or later and Discord (Stable, PTB, Canary or Development), opened at least once. Current Discord
+builds keep a small launcher in `/Applications` and the real app in `~/Library/Application Support/discord/app-<version>`;
+Unbound injects the newest of those, and falls back to a full `Discord.app` in `/Applications` or `~/Applications` on
+older builds. Remove Vencord, Equicord or another mod with its own installer first: Unbound will not inject over one.
 
 ### With the installer
 
@@ -19,7 +22,8 @@ You need macOS 11 or later and Discord (Stable, PTB, Canary or Development) in `
    Settings → Privacy & Security** and click **Open Anyway**.
 3. Pick **Install or update Unbound**. The installer quits Discord, injects Unbound and reopens it.
 4. If macOS says it prevented the installer from modifying apps, turn on **Unbound Installer** under **System Settings →
-   Privacy & Security → App Management** and run it again.
+   Privacy & Security → App Management** and run it again. If it says it was blocked from reading Discord's folder, turn
+   it on under **Full Disk Access** instead.
 
 Press **Cmd+Shift+U** in Discord to open Unbound's settings. Run the installer again to repair Unbound after a Discord
 update or to uninstall it.

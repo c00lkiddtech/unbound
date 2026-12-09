@@ -14,7 +14,7 @@ import { injectionState, type DiscordInstall } from '~/injector/installs';
 import { dataPaths, resolveDataRoot } from '~/shared/paths';
 import { assembleApp } from '~/installer/bundle';
 
-import { createFakeDiscord, createFakeDist } from '../helpers/fake-discord';
+import { createFakeDiscord, createFakeDist, createLauncherDiscord } from '../helpers/fake-discord';
 
 const PACKAGE = join(import.meta.dir, '..', '..');
 
@@ -52,6 +52,7 @@ beforeAll(() => {
 	expect(build.exitCode).toBe(0);
 }, 60_000);
 
+// Stable uses Discord's new launcher layout; other channels the older bundle in Applications.
 function setup(channels: DiscordInstall['channel'][]) {
 	const home = mkdtempSync(join(tmpdir(), 'unbound-home-'));
 	const applications = join(home, 'Applications');
@@ -63,7 +64,11 @@ function setup(channels: DiscordInstall['channel'][]) {
 	writeFileSync(join(stubs, 'osascript'), OSASCRIPT_STUB);
 	chmodSync(join(stubs, 'osascript'), 0o755);
 
-	const installs = channels.map((channel) => createFakeDiscord(channel, applications).install);
+	const installs = channels.map((channel) =>
+		channel === 'stable'
+			? createLauncherDiscord(home, channel).installs[0]
+			: createFakeDiscord(channel, applications).install,
+	);
 	// The launcher runs the x64 injector on any machine that is not arm64, so the host build stands in for it.
 	const executable = assembleApp({
 		app,
@@ -105,6 +110,7 @@ describe('Unbound Installer launcher', () => {
 		expect(result.log).toContain('choose|Discord stable: not installed');
 		expect(result.log).toContain('dialog|Unbound is installed. In Discord, press Cmd+Shift+U');
 		expect(injectionState(installs[0])).toBe('injected');
+		expect(installs[0].app).toContain(join('Application Support', 'discord', 'app-'));
 		expect(
 			existsSync(
 				join(dataPaths(resolveDataRoot(home, process.platform)).runtime, 'renderer.js'),
@@ -139,6 +145,7 @@ describe('Unbound Installer launcher', () => {
 		const result = run([]);
 
 		expect(result.code).toBe(1);
-		expect(result.log).toContain('dialog|Discord is not in Applications');
+		expect(result.log).toContain('dialog|Unbound Installer could not find Discord.');
+		expect(result.log).toContain('open it once so it finishes setting up');
 	});
 });

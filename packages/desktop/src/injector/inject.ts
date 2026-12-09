@@ -84,6 +84,10 @@ export function shimEntry(runtime: string): string {
 	].join('\n');
 }
 
+function foreignMessage(install: DiscordInstall): string {
+	return `${install.processName} is already patched by another mod, such as Vencord or Equicord. Uninstall it with that mod's own installer, then run Unbound again.`;
+}
+
 function readDiscordPackage(archive: string): JsonObject {
 	return parseJsonObject(
 		readAsarFile(archive, 'package.json').toString('utf8'),
@@ -147,6 +151,10 @@ export function inject(install: DiscordInstall, options: InjectOptions): InjectR
 		);
 	}
 
+	if (state === 'foreign') {
+		throw new Error(foreignMessage(install));
+	}
+
 	copyRuntime(options);
 
 	if (state === 'injected') {
@@ -193,6 +201,10 @@ export function uninject(install: DiscordInstall): UninjectResult {
 
 	if (state === 'broken') {
 		throw new Error(`${install.app} has Unbound's shim but no _app.asar; reinstall Discord`);
+	}
+
+	if (state === 'foreign') {
+		throw new Error(foreignMessage(install));
 	}
 
 	unlinkUnpacked(paths);

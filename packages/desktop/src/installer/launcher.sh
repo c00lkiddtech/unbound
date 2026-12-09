@@ -54,6 +54,7 @@ describe_state() {
 		clean) echo 'not installed' ;;
 		stale) echo 'needs repair after a Discord update' ;;
 		broken) echo 'broken: reinstall Discord' ;;
+		foreign) echo 'patched by another mod (Vencord, Equicord...): uninstall that first' ;;
 		*) echo "$1" ;;
 	esac
 }
@@ -66,7 +67,14 @@ fi
 status="$("$injector" status 2>&1)"
 
 if [[ "$status" == 'No Discord install found.'* ]]; then
-	show_error 'Discord is not in Applications. Install Discord, open it once, then run Unbound Installer again.'
+	details="${status#No Discord install found.}"
+	details="${details#$'\n'}"
+
+	if [[ -z "$details" ]]; then
+		details='Install Discord, open it once so it finishes setting up, then run Unbound Installer again.'
+	fi
+
+	show_error "Unbound Installer could not find Discord."$'\n\n'"$details"
 	exit 1
 fi
 

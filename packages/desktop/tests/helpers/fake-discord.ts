@@ -2,7 +2,12 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { installAt, type DiscordChannel, type DiscordInstall } from '~/injector/installs';
+import {
+	installAt,
+	supportBase,
+	type DiscordChannel,
+	type DiscordInstall,
+} from '~/injector/installs';
 
 type AsarIndexEntry = { size: number; offset: string };
 
@@ -77,6 +82,48 @@ export function createFakeDiscord(
 	);
 
 	return { root, install };
+}
+
+/** A Discord laid out by its new launcher. */
+export type LauncherDiscord = { launcher: string; installs: DiscordInstall[] };
+
+const SUPPORT_FOLDERS: Record<DiscordChannel, string> = {
+	stable: 'discord',
+	ptb: 'discordptb',
+	canary: 'discordcanary',
+	development: 'discorddevelopment',
+};
+
+/**
+ * @description Lays Discord out the way its new macOS launcher does: a launcher bundle without `app.asar` in
+ * `~/Applications`, and the real app in `~/Library/Application Support/<channel folder>/app-<version>`.
+ * @param home The fake home folder.
+ * @param channel The channel to create.
+ * @param versions The app versions to install; each gets its own stock bundle.
+ * @returns The launcher bundle and the installs, in the order of `versions`.
+ */
+export function createLauncherDiscord(
+	home: string,
+	channel: DiscordChannel = 'stable',
+	versions: string[] = ['1.0.9000'],
+): LauncherDiscord {
+	const launcher = installAt(join(home, 'Applications'), channel);
+
+	mkdirSync(launcher.resources, { recursive: true });
+	writeFileSync(
+		join(launcher.resources, 'launcher.conf'),
+		'channel = "stable"\nexecutable = "Discord"\n',
+	);
+
+	const installs = versions.map((version) => {
+		const folder = join(supportBase(home), SUPPORT_FOLDERS[channel], `app-${version}`);
+
+		mkdirSync(folder, { recursive: true });
+
+		return { ...createFakeDiscord(channel, folder).install, opener: launcher.app };
+	});
+
+	return { launcher: launcher.app, installs };
 }
 
 /**
