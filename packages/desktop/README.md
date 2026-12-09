@@ -20,13 +20,14 @@ older builds. Remove Vencord, Equicord or another mod with its own installer fir
    [Releases](https://github.com/c00lkiddtech/unbound-macos/releases) and open it to get `Unbound-Desktop-macOS.dmg`.
 2. Open the DMG and run **Unbound Installer**. It is not notarized, so macOS blocks it the first time: open **System
    Settings → Privacy & Security** and click **Open Anyway**.
-3. Pick **Install or update Unbound**. The installer quits Discord, injects Unbound and reopens it.
+3. Pick your Discord in the list and click **Install**. The installer quits Discord, injects Unbound and reopens it.
+   **Repair** puts Unbound back after a Discord update, **Uninstall** removes it, and **Browse…** picks a Discord
+   that is somewhere else.
 4. If macOS says it prevented the installer from modifying apps, turn on **Unbound Installer** under **System Settings →
    Privacy & Security → App Management** and run it again. If it says it was blocked from reading Discord's folder, turn
    it on under **Full Disk Access** instead.
 
-Press **Cmd+Shift+U** in Discord to open Unbound's settings. Run the installer again to repair Unbound after a Discord
-update or to uninstall it.
+Open Discord's settings: **Unbound** is at the top of the list. **Cmd+Shift+U** opens the same panel from anywhere.
 
 ### From source
 

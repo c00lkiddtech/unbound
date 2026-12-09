@@ -8,10 +8,12 @@ import {
 	defaultRoots,
 	injectedRuntime,
 	injectionState,
+	installFromApp,
 	scanInstalls,
 	supportBase,
 	type DiscordChannel,
 	type DiscordInstall,
+	type InjectionState,
 } from '~/injector/installs';
 import { isRunning, launch, quit } from '~/injector/process';
 import { dataPaths, resolveDataRoot } from '~/shared/paths';
@@ -27,7 +29,9 @@ Commands:
 
 Options:
   -c, --channel <name>  stable, ptb, canary, development or all (default: stable, else the only install)
+      --app <bundle>    Act on this Discord .app only, instead of searching (repeatable)
       --apps <folder>   Also look for Discord in this folder (repeatable)
+      --json            Print \`status\` as JSON, for the installer app
       --dist <folder>   The build to inject (default: this package's dist/)
       --no-restart      Leave Discord closed instead of quitting and reopening it
   -h, --help            Show this help`;
@@ -58,7 +62,9 @@ export function fullDiskAccessHint(host = 'your terminal'): string {
 
 type Options = {
 	channel?: string;
+	app: string[];
 	apps: string[];
+	json: boolean;
 	dist: string;
 	restart: boolean;
 };
@@ -176,15 +182,76 @@ function printStatus(installs: DiscordInstall[], denied: string[]): void {
 	}
 }
 
+/** One install in `status --json`. */
+export type StatusEntry = {
+	channel: DiscordChannel;
+	app: string;
+	opener: string;
+	state: InjectionState;
+	runtime: string | null;
+};
+
+/** What `status --json` prints. */
+export type StatusReport = {
+	/** Where injecting copies Unbound's runtime. */
+	runtime: string;
+	installs: StatusEntry[];
+	/** Discord folders macOS refused to let this program read. */
+	denied: string[];
+	/** What to do about {@link StatusReport.denied} when it hid every install, else `null`. */
+	hint: string | null;
+};
+
+/**
+ * @description Builds the report `status --json` prints, which the installer app reads.
+ * @param installs The installs found.
+ * @param denied The folders macOS refused to let this program read.
+ * @param runtime Where injecting copies Unbound's runtime.
+ * @param host The app running the injector, named in the Full Disk Access hint.
+ * @returns The report.
+ */
+export function statusReport(
+	installs: DiscordInstall[],
+	denied: string[],
+	runtime: string,
+	host?: string,
+): StatusReport {
+	return {
+		runtime,
+		installs: installs.map((install) => {
+			const state = injectionState(install);
+
+			return {
+				channel: install.channel,
+				app: install.app,
+				opener: install.opener,
+				state,
+				runtime: (state === 'injected' ? injectedRuntime(install) : undefined) ?? null,
+			};
+		}),
+		denied,
+		hint: !installs.length && denied.length ? fullDiskAccessHint(host) : null,
+	};
+}
+
 async function run(command: string | undefined, options: Options): Promise<void> {
 	const home = homedir();
-	const { installs, denied } = scanInstalls(
-		[...options.apps, ...defaultRoots(home)],
-		supportBase(home),
-	);
+	const roots = [...options.apps, ...defaultRoots(home)];
+	const { installs, denied } = options.app.length
+		? { installs: options.app.map((app) => installFromApp(app, roots)), denied: [] }
+		: scanInstalls(roots, supportBase(home));
+	const paths = dataPaths(resolveDataRoot(home, process.platform, process.env));
 
 	if (command === 'status') {
-		printStatus(installs, denied);
+		if (options.json) {
+			console.log(
+				JSON.stringify(
+					statusReport(installs, denied, paths.runtime, process.env.UNBOUND_HOST_APP),
+				),
+			);
+		} else {
+			printStatus(installs, denied);
+		}
 
 		return;
 	}
@@ -200,9 +267,9 @@ async function run(command: string | undefined, options: Options): Promise<void>
 		return;
 	}
 
-	const paths = dataPaths(resolveDataRoot(homedir(), process.platform, process.env));
+	const selected = options.app.length ? installs : selectInstalls(installs, options.channel);
 
-	for (const install of selectInstalls(installs, options.channel)) {
+	for (const install of selected) {
 		await withDiscordClosed(install, options.restart, () => {
 			if (command === 'uninject') {
 				console.log(`${install.processName}: ${uninject(install)}`);
@@ -222,7 +289,9 @@ async function main(): Promise<void> {
 		allowPositionals: true,
 		options: {
 			channel: { type: 'string', short: 'c' },
+			app: { type: 'string', multiple: true, default: [] },
 			apps: { type: 'string', multiple: true, default: [] },
+			json: { type: 'boolean', default: false },
 			dist: { type: 'string' },
 			'no-restart': { type: 'boolean', default: false },
 			help: { type: 'boolean', short: 'h', default: false },
@@ -238,7 +307,9 @@ async function main(): Promise<void> {
 	try {
 		await run(positionals[0], {
 			channel: values.channel,
+			app: (values.app ?? []).map((bundle) => resolve(bundle)),
 			apps: (values.apps ?? []).map((folder) => resolve(folder)),
+			json: Boolean(values.json),
 			dist: resolve(values.dist ?? join(import.meta.dir, '..', '..', 'dist')),
 			restart: !values['no-restart'],
 		});

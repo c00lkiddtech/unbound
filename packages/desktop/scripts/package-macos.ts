@@ -56,6 +56,34 @@ function compileInjector(architecture: Architecture): string {
 	return outfile;
 }
 
+// The installer window, built for both chips into one executable. Off macOS there is no Swift toolchain with
+// SwiftUI, so `--app-only` builds there fall back to the AppleScript launcher.
+function compileWindow(): string {
+	const source = join(root, 'src', 'installer', 'gui', 'UnboundInstaller.swift');
+	const slices = (['arm64', 'x86_64'] as const).map((architecture) => {
+		const outfile = join(work, `window-${architecture}`);
+
+		run([
+			'xcrun',
+			'swiftc',
+			'-parse-as-library',
+			'-O',
+			'-target',
+			`${architecture}-apple-macos11`,
+			'-o',
+			outfile,
+			source,
+		]);
+
+		return outfile;
+	});
+	const universal = join(work, 'unbound-installer');
+
+	run(['lipo', '-create', ...slices, '-output', universal]);
+
+	return universal;
+}
+
 rmSync(out, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
 run(['bun', 'scripts/build.ts']);
@@ -72,7 +100,10 @@ assembleApp({
 	version: readVersion(),
 	injectors,
 	dist: join(root, 'dist'),
-	launcher: join(root, 'src', 'installer', 'launcher.sh'),
+	launcher:
+		process.platform === 'darwin'
+			? compileWindow()
+			: join(root, 'src', 'installer', 'launcher.sh'),
 	icon: join(root, '..', '..', 'assets', 'logo.png'),
 });
 

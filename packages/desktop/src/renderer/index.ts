@@ -8,6 +8,7 @@ import {
 } from '~/renderer/webpack/registry';
 import { createThemeManager, type ThemeManager } from '~/renderer/themes/manager';
 import { createPluginManager, type PluginManager } from '~/renderer/plugins';
+import { installSettingsEntry } from '~/renderer/ui/settings-entry';
 import { flushSettings, loadSettings } from '~/renderer/settings';
 import { installPanel, type Panel } from '~/renderer/ui/panel';
 import { byProps } from '~/renderer/webpack/filters';
@@ -133,14 +134,24 @@ function boot(): void {
 
 	void adoptLateWebpack();
 	void whenDomReady().then(() => {
-		panel ??= installPanel({ document, plugins, themes, bridge, version });
+		const settingsPanel = (panel ??= installPanel({
+			document,
+			plugins,
+			themes,
+			bridge,
+			version,
+		}));
+
+		installSettingsEntry({ document, open: () => settingsPanel.open() });
 	});
 
 	startAddons(bridge, plugins, themes).catch((cause: unknown) => {
 		logger.error('Failed to start addons:', cause);
 	});
 
-	logger.info(`Unbound desktop ${version} loaded; press Cmd+Shift+U for settings.`);
+	logger.info(
+		`Unbound desktop ${version} loaded; open it from the top of Discord's settings or press Cmd+Shift+U.`,
+	);
 }
 
 boot();

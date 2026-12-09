@@ -33,7 +33,7 @@ export type AppSources = {
 	injectors: Record<Architecture, string>;
 	/** The built runtime: `main.js`, `preload.js` and `renderer.js`. */
 	dist: string;
-	/** The app's executable, `launcher.sh`. */
+	/** The app's executable: the compiled installer window, or `launcher.sh` where it cannot be built. */
 	launcher: string;
 	/** A square PNG for the app icon. */
 	icon: string;
@@ -99,7 +99,7 @@ export function infoPlist(version: string): string {
 }
 
 /**
- * @description Lays out `Unbound Installer.app`: the launcher as its executable, an injector per architecture
+ * @description Lays out `Unbound Installer.app`: the installer window (or launcher) as its executable, an injector per architecture
  * beside it, the runtime under `Resources/dist` and the icon.
  * @param sources The files to put in the app and where to create it.
  * @returns The app's executable.

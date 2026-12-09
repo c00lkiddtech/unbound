@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { parseJsonObject } from '~/shared/json';
 import { readAsarFile } from '~/injector/asar';
@@ -211,6 +211,36 @@ export function scanInstalls(roots: string[], base?: string): ScanResult {
  */
 export function findInstalls(roots: string[], base?: string): DiscordInstall[] {
 	return scanInstalls(roots, base).installs;
+}
+
+/**
+ * @description Builds the install record for one Discord bundle the person picked, such as a copy outside the usual
+ * folders. The channel comes from the bundle's name, `Discord Canary.app` for example, and is stable otherwise.
+ * @param app The `.app` bundle.
+ * @param roots The app folders to look in for Discord's launcher, when the bundle is one the launcher installed.
+ * @returns The install.
+ * @throws When the bundle holds no `app.asar`, so it is not a Discord app.
+ */
+export function installFromApp(app: string, roots: string[]): DiscordInstall {
+	const name = basename(app).replace(/\.app$/, '');
+	const channel = CHANNELS.find((candidate) => PROCESS_NAMES[candidate] === name) ?? 'stable';
+	const fromLauncher = parseAppVersion(basename(dirname(app))) !== undefined;
+	const launcher = fromLauncher
+		? roots.map((root) => installAt(root, channel).app).find((bundle) => existsSync(bundle))
+		: undefined;
+	const install: DiscordInstall = {
+		channel,
+		app,
+		resources: join(app, 'Contents', 'Resources'),
+		processName: PROCESS_NAMES[channel],
+		opener: launcher ?? app,
+	};
+
+	if (!hasArchive(install)) {
+		throw new Error(`${app} is not a Discord app: it has no Contents/Resources/app.asar`);
+	}
+
+	return install;
 }
 
 /**
